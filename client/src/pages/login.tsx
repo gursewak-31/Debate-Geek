@@ -5,16 +5,27 @@ import { InputGroup, InputGroupButton, InputGroupInput } from "@/components/ui/i
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import type { LoginData } from "@/types/auth-types";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
+import { login } from "@/api/auth-api";
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const isRequesting = useRef(false);
 
   const { register, handleSubmit, formState: {errors} } = useForm<LoginData>();
 
   async function handleLogin(data: LoginData){
-    
+    if(isRequesting.current) return;
+
+    isRequesting.current = true;
+    setLoading(true);
+
+    const res = await login(data);
+
+    isRequesting.current = false;
+    setLoading(false);
   }
 
   return (
@@ -69,7 +80,9 @@ export default function Login() {
               )}
             </Field>
           </FieldGroup>
-          <Button type="submit" className="mt-6 h-11 w-full bg-violet-400 px-4 text-sm font-semibold text-[#11121a] hover:bg-violet-300 focus-visible:ring-violet-300/20">Sign in</Button>
+          <Button type="submit" className="mt-6 h-11 w-full bg-violet-400 px-4 text-sm font-semibold text-[#11121a] hover:bg-violet-300 focus-visible:ring-violet-300/20" disabled={loading}>
+              {loading ? 'Signing in...' : 'Sign in'}
+          </Button>
         </form>
 
         {/* <div className="mt-3 text-right">

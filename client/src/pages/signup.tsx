@@ -5,16 +5,27 @@ import { InputGroup, InputGroupButton, InputGroupInput } from "@/components/ui/i
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import type { SignupData } from "@/types/auth-types";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { signup } from "@/api/auth-api";
 
 export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const isRequesting = useRef(false);
 
   const { register, handleSubmit, formState: { errors } } = useForm<SignupData>();
 
   async function handleSignup(data: SignupData){
+    if(isRequesting.current) return;
+    
+    isRequesting.current = true;
+    setLoading(true);
 
+    const res = await signup(data);
+
+    isRequesting.current = false;
+    setLoading(false);
   }
 
   return (
@@ -78,7 +89,9 @@ export default function Signup() {
               )}
             </Field>
           </FieldGroup>
-          <Button type="submit" className="mt-6 h-11 w-full bg-violet-400 px-4 text-sm font-semibold text-[#11121a] hover:bg-violet-300 focus-visible:ring-violet-300/20">Create account</Button>
+          <Button type="submit" className="mt-6 h-11 w-full bg-violet-400 px-4 text-sm font-semibold text-[#11121a] hover:bg-violet-300 focus-visible:ring-violet-300/20">
+              {loading ? 'Creating account...' : 'Create account'}
+          </Button>
         </form>
 
         <p className="mt-6 text-center text-sm text-slate-400">Already have an account? <Link to={'/login'} className="font-medium text-violet-300 hover:text-violet-200">Sign in</Link></p>
