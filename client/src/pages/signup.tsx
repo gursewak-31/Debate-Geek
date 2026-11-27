@@ -4,8 +4,8 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
-import type { SignupData } from "@/types/auth-types";
-import { useState, useRef } from "react";
+import type { ApiResponse, SignupData } from "@/types/auth-types";
+import { useState, useRef, useEffect } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { signup } from "@/api/auth-api";
 
@@ -13,6 +13,7 @@ export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const isRequesting = useRef(false);
+  const [response, setResponse] = useState<ApiResponse | null>(null);
 
   const { register, handleSubmit, formState: { errors } } = useForm<SignupData>();
 
@@ -26,7 +27,15 @@ export default function Signup() {
 
     isRequesting.current = false;
     setLoading(false);
+    setResponse(res);
   }
+
+  useEffect(() => {
+    if(!response) return;
+
+    const timer = setTimeout(() => setResponse(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [response]);
 
   return (
     <main className="dark flex min-h-screen items-center justify-center bg-[#0b0d12] px-4 py-10 text-white">
@@ -89,6 +98,11 @@ export default function Signup() {
               )}
             </Field>
           </FieldGroup>
+
+          {response && (
+            <span className={`text-xs ${response.success ? 'text-green-500' : 'text-red-700'}`}>* {response.msg}</span>
+          )}
+
           <Button type="submit" className="mt-6 h-11 w-full bg-violet-400 px-4 text-sm font-semibold text-[#11121a] hover:bg-violet-300 focus-visible:ring-violet-300/20">
               {loading ? 'Creating account...' : 'Create account'}
           </Button>

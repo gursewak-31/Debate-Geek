@@ -9,3 +9,8 @@ export interface SignupData{
     email: string;
     password: string;
 }
+
+export interface ApiResponse{
+    success: boolean,
+    msg: string
+}
