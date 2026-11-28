@@ -20,7 +20,7 @@ export async function signup(data: SignupData){
     }
 
     const accessToken = generateAccessToken(newUserId);
-    const refreshToken = generateRefreshToken(newUserId);
+    const refreshToken = generateRefreshToken();
 
     const hashedRefreshToken = crypto.createHash("sha256").update(refreshToken).digest("hex");
 
@@ -37,7 +37,7 @@ export async function login(data: LoginData){
     }
 
     const accessToken = generateAccessToken(user.id);
-    const refreshToken = generateRefreshToken(user.id);
+    const refreshToken = generateRefreshToken();
 
     const hashedRefreshToken = crypto.createHash("sha256").update(refreshToken).digest("hex");
 
