@@ -18,3 +18,30 @@ export async function getUserByEmail(email: string){
 
     return result.rows[0];
 }
+
+export async function getUserById(userId: string){
+    const result = await pool.query(
+        "SELECT name, email, created_at FROM users WHERE id = $1",
+        [userId]
+    );
+
+    return result.rows[0];
+}
+
+export async function insertRefreshToken(userId: string, token: string){
+    const result = await pool.query(
+        "INSERT INTO refresh_tokens (user_id, token, created_at, expire_at) VALUES ($1, $2, NOW(), NOW() + INTERVAL '1 day') RETURNING id",
+        [userId, token]
+    );
+
+    return result.rows[0].id;
+}
+
+export async function getRefreshToken(token: string){
+    const result = await pool.query(
+        "SELECT * FROM refresh_tokens WHERE token = $1 AND expire_at > NOW()",
+        [token]
+    );
+
+    return result.rows[0];
+}

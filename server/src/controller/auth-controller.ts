@@ -1,11 +1,13 @@
 import type { Request, Response, NextFunction } from "express";
 import * as authServices from "../service/auth-service.js";
+import { setRefreshCookie } from "../utils/auth-cookies.js";
 
 export async function signup(req: Request, res: Response, next: NextFunction){
     try{
-        const userId = await authServices.signup(req.body);
+        const {accessToken, refreshToken} = await authServices.signup(req.body);
 
-        res.status(200).json({success: true, msg: "User created successfully !"});
+        setRefreshCookie(res, refreshToken);
+        res.status(200).json({success: true, msg: "User created successfully !", accessToken});
     }catch(error){
         next(error);
     }
@@ -13,9 +15,32 @@ export async function signup(req: Request, res: Response, next: NextFunction){
 
 export async function login(req: Request, res: Response, next: NextFunction){
     try{
-        const userId = await authServices.login(req.body);
+        const { accessToken, refreshToken } = await authServices.login(req.body);
 
-        res.status(200).json({success: true, msg: "User login successfully !"});
+        setRefreshCookie(res, refreshToken);
+        res.status(200).json({success: true, msg: "User login successfully !", accessToken});
+    }catch(error){
+        next(error);
+    }
+}
+
+export async function getUser(req: Request, res: Response, next: NextFunction){
+    try{
+        const user = await authServices.getUser(req.userId);
+
+        res.status(200).json({success: true, msg: "user found !", user: user});
+    }catch(error){
+        next(error);
+    }
+}
+
+export async function refresh(req: Request, res: Response, next: NextFunction){
+    try{
+        const refreshToken = req.cookies.refreshToken;
+
+        const newAccessToken = await authServices.refresh(refreshToken);
+
+        res.status(200).json({success: true, msg: "Access token refreshed successfully !", accessToken: newAccessToken});
     }catch(error){
         next(error);
     }
