@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import * as authServices from "../service/auth-service.js";
 import { setRefreshCookie } from "../utils/auth-cookies.js";
+import AppError from "../errors/app-error.js";
 
 export async function signup(req: Request, res: Response, next: NextFunction){
     try{
@@ -37,6 +38,10 @@ export async function getUser(req: Request, res: Response, next: NextFunction){
 export async function refresh(req: Request, res: Response, next: NextFunction){
     try{
         const refreshToken = req.cookies.refreshToken;
+
+        if(typeof refreshToken !== "string" || refreshToken.length === 0){
+            throw new AppError("Refresh token is required !", 401);
+        }
 
         const newAccessToken = await authServices.refresh(refreshToken);
 
