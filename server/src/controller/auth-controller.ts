@@ -8,7 +8,7 @@ export async function signup(req: Request, res: Response, next: NextFunction){
         const {accessToken, refreshToken} = await authServices.signup(req.body);
 
         setRefreshCookie(res, refreshToken);
-        res.status(200).json({success: true, msg: "User created successfully !", accessToken});
+        res.status(201).json({success: true, msg: "User created successfully !", accessToken});
     }catch(error){
         next(error);
     }

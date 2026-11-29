@@ -50,7 +50,7 @@ export async function getUser(userId: string){
     const user = await dbActions.getUserById(userId);
 
     if(!user){
-        throw new AppError("User not found !", 500);
+        throw new AppError("User not found !", 404);
     }
 
     return user;
