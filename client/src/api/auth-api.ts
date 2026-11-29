@@ -4,7 +4,7 @@ import { isAxiosError } from "axios";
 
 export async function signup(data: SignupData){
     try{
-        let res = await request.post("/auth/signup", data, {headers: {"Content-Type": "application/json"}});
+        const res = await request.post("/auth/signup", data, {headers: {"Content-Type": "application/json"}});
 
         return res.data;
     }catch(error){
@@ -17,7 +17,7 @@ export async function signup(data: SignupData){
 
 export async function login(data: LoginData){
     try{
-        let res = await request.post("/auth/login", data, {headers: {"Content-Type": "application/json"}});
+        const res = await request.post("/auth/login", data, {headers: {"Content-Type": "application/json"}});
 
         return res.data
     }catch(error){
@@ -26,4 +26,35 @@ export async function login(data: LoginData){
         }
         return {success: false, msg: "Something went wrong !"}
     }
+}
+
+export async function getUser(accessToken: string){
+    try{
+        const res = await request.get("/auth/user", {headers: {"Authorization": `Bearer ${accessToken}`}});
+
+        return res.data;
+    }catch(error){
+        if(isAxiosError(error)){
+            return error.response?.data;
+        }
+        return {success: false, msg: "Something went wrong !"}
+    }
+}
+
+// Share an in-flight refresh call so parallel requests don't rotate the same
+// refresh cookie more than once.
+let refreshPromise: Promise<string> | null = null;
+
+export async function refresh(){
+    if (!refreshPromise) {
+        // The server reads the refresh token from the credentialed cookie and
+        // returns a new access token for subsequent authenticated requests.
+        refreshPromise = request.get("/auth/refresh")
+            .then(res => res.data.accessToken as string)
+            .finally(() => {
+                refreshPromise = null;
+            });
+    }
+
+    return refreshPromise;
 }

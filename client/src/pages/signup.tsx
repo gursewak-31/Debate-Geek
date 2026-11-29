@@ -3,17 +3,20 @@ import { Input } from "@/components/ui/input"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { ApiResponse, SignupData } from "@/types/auth-types";
 import { useState, useRef, useEffect } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { signup } from "@/api/auth-api";
+import useAuth from "@/hooks/useAuth";
 
 export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const isRequesting = useRef(false);
   const [response, setResponse] = useState<ApiResponse | null>(null);
+  const redirect = useNavigate();
+  const { setToken } = useAuth();
 
   const { register, handleSubmit, formState: { errors } } = useForm<SignupData>();
 
@@ -27,6 +30,13 @@ export default function Signup() {
 
     isRequesting.current = false;
     setLoading(false);
+
+    if(res.success){
+      setToken(res.accessToken);
+      redirect("/");
+      return;
+    }
+
     setResponse(res);
   }
 

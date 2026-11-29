@@ -11,6 +11,19 @@ export interface SignupData{
 }
 
 export interface ApiResponse{
-    success: boolean,
-    msg: string
+    success: boolean;
+    msg: string;
+}
+
+export interface User{
+    name: string;
+    email: string;
+    created_at: Date;
+}
+
+export interface AuthContext{
+    user: User | null;
+    setUser: React.Dispatch<React.SetStateAction<User | null>>;
+    token: string | null;
+    setToken: React.Dispatch<React.SetStateAction<string | null>>;
 }
