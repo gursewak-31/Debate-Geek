@@ -3,10 +3,18 @@ import { Navigate, Outlet } from "react-router-dom";
 import { getUser, refresh } from "@/api/auth-api";
 import useAuth from "@/hooks/useAuth";
 import PageLoader from "@/components/page/page-loader";
+import { setTokenHandlers } from "@/utils/token-bridge";
 
 export default function ProtectedRoute() {
   const { user, setUser, token, setToken } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
+  
+  useEffect(() => {
+    setTokenHandlers(
+        () => token,
+        (newToken) => setToken(newToken)
+    );
+  }, [token]);
 
   useEffect(() => {
     let isActive = true;

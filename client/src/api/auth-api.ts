@@ -1,6 +1,7 @@
 import type { LoginData, SignupData } from "@/types/auth-types";
 import { request } from "./api-config";
 import { isAxiosError } from "axios";
+import { updateToken } from "@/utils/token-bridge";
 
 export async function signup(data: SignupData){
     try{
@@ -50,11 +51,29 @@ export async function refresh(){
         // The server reads the refresh token from the credentialed cookie and
         // returns a new access token for subsequent authenticated requests.
         refreshPromise = request.get("/auth/refresh")
-            .then(res => res.data.accessToken as string)
+            .then((res) => {
+                const newAccessToken = res.data.accessToken;
+                updateToken(newAccessToken); // Update the token in the token bridge so that subsequent requests use the new access token
+                
+                return newAccessToken;
+            })
             .finally(() => {
                 refreshPromise = null;
             });
     }
 
     return refreshPromise;
+}
+
+export async function test(){
+    try{
+        const res = await request.get("/auth/test");
+
+        return res.data;
+    }catch(error){
+        if(isAxiosError(error)){
+            return error.response?.data;
+        }
+        return {success: false, msg: "Something went wrong !"}
+    }
 }
