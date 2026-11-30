@@ -14,4 +14,6 @@ router.get("/user", authMiddleware, authController.getUser);
 
 router.get("/refresh", authController.refresh);
 
+router.post("/logout", authController.logout);
+
 export default router;

@@ -39,9 +39,16 @@ export async function insertRefreshToken(userId: string, token: string){
 
 export async function getRefreshToken(token: string){
     const result = await pool.query(
-        "SELECT * FROM refresh_tokens WHERE token = $1 AND expire_at > NOW()",
+        "SELECT * FROM refresh_tokens WHERE token = $1 AND expire_at > NOW() AND revoked_at IS NULL",
         [token]
     );
 
     return result.rows[0];
+}
+
+export async function revokeRefreshToken(token: string){
+    await pool.query(
+        "UPDATE refresh_tokens SET revoked_at = NOW() WHERE token = $1 AND revoked_at IS NULL",
+        [token]
+    );
 }

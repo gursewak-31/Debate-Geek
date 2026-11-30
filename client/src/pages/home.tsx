@@ -1,15 +1,28 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import Sidebar from "@/components/page/sidebar";
+import { logout } from "@/api/auth-api";
+import useAuth from "@/hooks/useAuth";
+import { useNavigate } from "react-router-dom";
 
 export default function Home() {
+  const { setUser, setToken } = useAuth();
+  const redirect = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    setUser(null);
+    setToken(null);
+    redirect("/login", { replace: true });
+  }
+
   return (
-    <main className="dark min-h-screen bg-[#0b0d12] px-4 py-6 text-white sm:px-8">
-      <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#11141b] shadow-2xl shadow-black/20">
+    <main className="dark flex min-h-dvh bg-[#0b0d12] text-white">
+      <Sidebar onLogout={handleLogout} />
+      <div className="flex min-w-0 flex-1 justify-center px-4 py-6 sm:px-8">
+      <div className="flex min-h-[calc(100vh-3rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#11141b] shadow-2xl shadow-black/20">
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-7">
-          <a href="/" className="flex items-center gap-2 text-sm font-semibold tracking-wide">
-            <span className="grid size-9 place-items-center rounded-xl bg-violet-400 font-black text-[#11121a]">D</span>
-            <span>DEBATE<span className="text-violet-300">AI</span></span>
-          </a>
+          <h1 className="text-sm font-semibold tracking-wide text-slate-300">Debate room</h1>
         </header>
 
         <section aria-label="Chat conversation" className="flex flex-1 flex-col gap-6 overflow-y-auto px-5 py-8 sm:px-10">
@@ -37,6 +50,7 @@ export default function Home() {
           </div>
           <p className="mt-3 text-center text-xs text-slate-600">Just fun don't take it seriously!</p>
         </form>
+      </div>
       </div>
     </main>
   );

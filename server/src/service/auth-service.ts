@@ -70,3 +70,10 @@ export async function refresh(refreshToken: string){
     const newAccessToken = generateAccessToken(token.user_id);
     return newAccessToken; // issue new access token
 }
+
+export async function logout(refreshToken: string | undefined){
+    if(!refreshToken) return; // no refresh token is available to revoke
+
+    const hashedRefreshToken = crypto.createHash("sha256").update(refreshToken).digest("hex");
+    await dbActions.revokeRefreshToken(hashedRefreshToken);
+}

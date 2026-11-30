@@ -9,3 +9,12 @@ export function setRefreshCookie(res: Response, refreshToken: string){
         path: "/auth"
     });
 }
+
+export function clearRefreshCookie(res: Response){
+    res.clearCookie("refreshToken", {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        path: "/auth"
+    });
+}

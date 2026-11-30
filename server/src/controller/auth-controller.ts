@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import * as authServices from "../service/auth-service.js";
-import { setRefreshCookie } from "../utils/auth-cookies.js";
+import { clearRefreshCookie, setRefreshCookie } from "../utils/auth-cookies.js";
 import AppError from "../errors/app-error.js";
 
 export async function signup(req: Request, res: Response, next: NextFunction){
@@ -46,6 +46,19 @@ export async function refresh(req: Request, res: Response, next: NextFunction){
         const newAccessToken = await authServices.refresh(refreshToken);
 
         res.status(200).json({success: true, msg: "Access token refreshed successfully !", accessToken: newAccessToken});
+    }catch(error){
+        next(error);
+    }
+}
+
+export async function logout(req: Request, res: Response, next: NextFunction){
+    try{
+        const refreshToken = req.cookies.refreshToken;
+
+        await authServices.logout(refreshToken);
+        
+        clearRefreshCookie(res);
+        res.status(200).json({success: true, msg: "Logged out successfully !"});
     }catch(error){
         next(error);
     }

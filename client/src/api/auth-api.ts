@@ -42,6 +42,18 @@ export async function getUser(accessToken: string){
     }
 }
 
+export async function logout(){
+    try{
+        const res = await request.post("/auth/logout");
+        return res.data;
+    }catch(error){
+        if(isAxiosError(error)){
+            return error.response?.data;
+        }
+        return {success: false, msg: "Something went wrong !"};
+    }
+}
+
 // Share an in-flight refresh call so parallel requests don't rotate the same
 // refresh cookie more than once.
 let refreshPromise: Promise<string> | null = null;
