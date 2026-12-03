@@ -16,7 +16,8 @@ const env = {
     port: Number(getEnvValue('PORT')),
     clientOrigin: getEnvValue('CLIENT_ORIGIN'),
     connectionString: getEnvValue('CONNECTION_STRING'),
-    jwtAccessSecret: getEnvValue('JWT_ACCESS_SECRET')
+    jwtAccessSecret: getEnvValue('JWT_ACCESS_SECRET'),
+    geminiApiKey: getEnvValue('GEMINI_API_KEY')
 }
 
 export default env;
