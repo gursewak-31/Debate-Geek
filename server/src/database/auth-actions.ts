@@ -21,7 +21,7 @@ export async function getUserByEmail(email: string){
 
 export async function getUserById(userId: string){
     const result = await pool.query(
-        "SELECT name, email, created_at FROM users WHERE id = $1",
+        "SELECT id, name, email, created_at FROM users WHERE id = $1",
         [userId]
     );
 
