@@ -5,11 +5,16 @@ import { logout } from "@/api/auth-api";
 import useAuth from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { Message, MessageContent } from "@/components/ui/message";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import type { StoredMessage } from "@/types/app-types";
+import { getConversation } from "@/api/app-api";
 
 export default function Home() {
   const [msg, setMsg] = useState("");
   const [socket, setSocket] = useState<WebSocket | null>(null);
   const { user, setUser, token, setToken } = useAuth();
+  const [conversation, setConversation] = useState<StoredMessage[] | null>(null); // store chat history
   const redirect = useNavigate();
 
   async function handleLogout() {
@@ -29,40 +34,60 @@ export default function Home() {
   }
 
   useEffect(() => {
-    const newSocket = new WebSocket("http://localhost:3001");
+    async function initSocket(){
+      const newSocket = new WebSocket("http://localhost:3001");
 
-    newSocket.onopen = () => {
-      if (!token) return;
-      // send the token to validate the user when the connection is established
-      newSocket.send(JSON.stringify({ type: "AUTH", token }));
-    }
+      newSocket.onopen = () => {
+        if (!token) return;
+        // send the token to validate the user when the connection is established
+        newSocket.send(JSON.stringify({ type: "AUTH", token }));
+      }
     
-    newSocket.onmessage = (data) => {
-      
-    }
+      newSocket.onmessage = (data) => {
+        
+      }
     
-    setSocket(newSocket);
+      setSocket(newSocket);
+    }
+
+    async function fetchConversation(){
+      const res = await getConversation();
+      if(res.success){
+        setConversation(res.data);
+      }
+    }
+
+    initSocket();
+    fetchConversation();
+    
   }, []);
 
   return (
     <main className="dark flex min-h-dvh bg-[#0b0d12] text-white">
       <Sidebar onLogout={handleLogout} />
       <div className="flex min-w-0 flex-1 justify-center px-4 py-6 sm:px-8">
-      <div className="flex min-h-[calc(100vh-3rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#11141b] shadow-2xl shadow-black/20">
+      <div className="flex h-[calc(100dvh-3rem)] min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#11141b] shadow-2xl shadow-black/20">
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-7">
           <h1 className="text-sm font-semibold tracking-wide text-slate-300">Debate room</h1>
         </header>
 
-        <section aria-label="Chat conversation" className="flex flex-1 flex-col gap-6 overflow-y-auto px-5 py-8 sm:px-10">
-          <div className="mx-auto mb-2 max-w-xl text-center">
-            <div className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl border border-violet-300/20 bg-violet-400/10 text-xl text-violet-200">D</div>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Let&apos;s talk it through.</h1>
-            <p className="mt-2 text-sm leading-6 text-slate-400">Share a topic and explore both sides of the argument.</p>
-          </div>
+        <section aria-label="Chat conversation" className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-8 sm:px-10">
+
+          {conversation ? (
+            conversation.map((message) => (
+              <ConversationMsg key={message.id} data = {message}></ConversationMsg>
+            ))
+          ) : (
+            <div className="mx-auto mb-2 max-w-xl text-center">
+              <div className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl border border-violet-300/20 bg-violet-400/10 text-xl text-violet-200">D</div>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Let&apos;s talk it through.</h1>
+              <p className="mt-2 text-sm leading-6 text-slate-400">Share a topic and explore both sides of the argument.</p>
+            </div>
+          )}
 
         </section>
 
-        <form className="border-t border-white/10 bg-[#0e1117] p-4 sm:p-6" onSubmit={handleSubmit}>
+        <form className="border-t border-white/10 bg-[#0e1117] p-2 sm:p-2" onSubmit={handleSubmit}>
           <div className="mx-auto max-w-4xl rounded-xl border border-white/10 bg-[#141821] p-2 transition-colors focus-within:border-violet-400/50">
             <Textarea
               aria-label="Your message"
@@ -84,4 +109,36 @@ export default function Home() {
       </div>
     </main>
   );
+}
+
+function ConversationMsg({ data }: {data: StoredMessage}){
+  const isSendByUser = data.sender === "user";
+  const time = new Date(data.created_at).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return (
+    <Message>
+      <MessageContent>
+        <div className={`flex w-full items-center gap-2 ${isSendByUser ? "justify-end" : "justify-start"}`}>
+          {isSendByUser && (
+            <span className="shrink-0 text-xs text-slate-500 opacity-0 transition-opacity group-hover/message:opacity-100">
+              {time}
+            </span>
+          )}
+          <Bubble>
+            <BubbleContent className="max-w-2xl">
+              {data.message}
+            </BubbleContent>
+          </Bubble>
+          {!isSendByUser && (
+            <span className="shrink-0 text-xs text-slate-500 opacity-0 transition-opacity group-hover/message:opacity-100">
+              {time}
+            </span>
+          )}
+        </div>
+      </MessageContent>
+    </Message>
+  )
 }

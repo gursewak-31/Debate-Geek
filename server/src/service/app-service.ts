@@ -23,3 +23,9 @@ export async function getResponseFromAI(message: string) {
 
     return response.text;
 }
+
+export async function getConversation(userId: string){
+    const conversation = await dbActions.getConversation(userId);
+
+    return conversation;
+}

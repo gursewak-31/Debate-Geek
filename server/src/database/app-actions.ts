@@ -8,3 +8,12 @@ export async function addMessage(message: string, userId: string, sender: 'user'
 
     return result.rows[0]; // Return newly inserted message
 }
+
+export async function getConversation(userId: string){
+    const result = await pool.query(
+        "SELECT id, message, sender, created_at  FROM messages WHERE user_id = $1",
+        [userId]
+    );
+
+    return result.rows;
+}
