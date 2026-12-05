@@ -13,7 +13,7 @@ import { getConversation } from "@/api/app-api";
 
 export default function Home() {
   const [msg, setMsg] = useState("");
-  const [socket, setSocket] = useState<WebSocket | null>(null);
+  const socketRef = useRef<WebSocket | null>(null);
   const { user, setUser, token, setToken } = useAuth();
   const [conversation, setConversation] = useState<StoredMessage[]>([]); // store chat history
   const redirect = useNavigate();
@@ -28,16 +28,18 @@ export default function Home() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>){
     e.preventDefault();
-    if(!msg || !user || !token) return;
+    if(!msg || !user || !token || !socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
 
     const data = JSON.stringify({type: "MESSAGE", data: msg, userId: user.id});
-    socket?.send(data);
+
+    socketRef.current.send(data);
     setMsg("");
   }
 
   useEffect(() => {
     async function initSocket(){
-      const newSocket = new WebSocket("http://localhost:3001");
+      const apiUrl = new URL(import.meta.env.VITE_SOCKET_URL);
+      const newSocket = new WebSocket(apiUrl);
 
       newSocket.onopen = () => {
         if (!token) return;
@@ -55,8 +57,12 @@ export default function Home() {
           setConversation((prev) => [...prev, msgDetail.data.newMessage]);
         }
       }
-    
-      setSocket(newSocket);
+
+      newSocket.onclose = (event) => {
+        if (socketRef.current === newSocket) socketRef.current = null;
+      };
+
+      socketRef.current = newSocket;
     }
 
     async function fetchConversation(){
@@ -68,7 +74,15 @@ export default function Home() {
 
     initSocket();
     fetchConversation();
-    
+
+    return () => {
+      const currentSocket = socketRef.current;
+      socketRef.current = null;
+      // close the socket if it's still open when the component unmounts
+      if (currentSocket && (currentSocket.readyState === WebSocket.CONNECTING || currentSocket.readyState === WebSocket.OPEN)) {
+        currentSocket.close(1000, "Page unmounted");
+      }
+    };
   }, []);
 
   useEffect(() => {
