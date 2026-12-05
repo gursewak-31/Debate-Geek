@@ -2,9 +2,10 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import Sidebar from "@/components/page/sidebar";
 import { logout } from "@/api/auth-api";
+import { CircleCheck } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Message, MessageContent } from "@/components/ui/message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import type { StoredMessage } from "@/types/app-types";
@@ -14,8 +15,9 @@ export default function Home() {
   const [msg, setMsg] = useState("");
   const [socket, setSocket] = useState<WebSocket | null>(null);
   const { user, setUser, token, setToken } = useAuth();
-  const [conversation, setConversation] = useState<StoredMessage[] | null>(null); // store chat history
+  const [conversation, setConversation] = useState<StoredMessage[]>([]); // store chat history
   const redirect = useNavigate();
+  const chatRef = useRef<HTMLDivElement | null>(null);
 
   async function handleLogout() {
     await logout();
@@ -43,8 +45,15 @@ export default function Home() {
         newSocket.send(JSON.stringify({ type: "AUTH", token }));
       }
     
-      newSocket.onmessage = (data) => {
-        
+      newSocket.onmessage = (message) => {
+        const msgDetail = JSON.parse(message.data);
+        const msgType = msgDetail.type;
+
+        if(msgType === "RESPONSE"){
+          setConversation((prev) => [...prev, msgDetail.data.newMessage]);
+        }else if(msgType === "MESSAGE_ADDED"){
+          setConversation((prev) => [...prev, msgDetail.data.newMessage]);
+        }
       }
     
       setSocket(newSocket);
@@ -62,6 +71,12 @@ export default function Home() {
     
   }, []);
 
+  useEffect(() => {
+    if(!chatRef.current) return;
+    const element = chatRef.current;
+    element.scrollTop = element.scrollHeight; // always scroll div to end by default
+  }, [conversation]);
+
   return (
     <main className="dark flex min-h-dvh bg-[#0b0d12] text-white">
       <Sidebar onLogout={handleLogout} />
@@ -71,9 +86,9 @@ export default function Home() {
           <h1 className="text-sm font-semibold tracking-wide text-slate-300">Debate room</h1>
         </header>
 
-        <section aria-label="Chat conversation" className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-8 sm:px-10">
+        <section aria-label="Chat conversation" className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-8 sm:px-10" ref={chatRef}>
 
-          {conversation ? (
+          {conversation.length > 0 ? (
             conversation.map((message) => (
               <ConversationMsg key={message.id} data = {message}></ConversationMsg>
             ))
@@ -132,6 +147,7 @@ function ConversationMsg({ data }: {data: StoredMessage}){
               {data.message}
             </BubbleContent>
           </Bubble>
+          <CircleCheck size={14} color="#62748e" strokeWidth={1.25} />
           {!isSendByUser && (
             <span className="shrink-0 text-xs text-slate-500 opacity-0 transition-opacity group-hover/message:opacity-100">
               {time}

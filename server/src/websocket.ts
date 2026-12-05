@@ -53,8 +53,8 @@ export default function setupWebSocket(server: Server){
                     socket.send(JSON.stringify({ type: "MESSAGE_ADDED", data: { newMessage } }));
 
                     getResponseFromAI(message).then(async (response) => {
-                        await addMessage(response, userId as string, 'modal');
-                        socket.send(JSON.stringify({ type: "RESPONSE", data: { response } }));
+                        const newMessage = await addMessage(response, userId as string, 'modal');
+                        socket.send(JSON.stringify({ type: "RESPONSE", data: { newMessage } }));
                     });
                 } catch (error) {
                     console.error("Error adding message:", error);
