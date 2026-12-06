@@ -16,50 +16,83 @@ export default function setupWebSocket(server: Server){
 
     webSocket.on("connection", (socket, req) => {
         let userId: string | null = null;
+        let tokenExpiryTimer: ReturnType<typeof setTimeout> | undefined;
+
+        // helper function to send messages to the client
+        const send = (payload: unknown) => {
+            if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(payload));
+        };
+
+        // helper function to close the socket with a specific code and reason
+        const close = (code: number, reason: string) => {
+            if (socket.readyState === socket.OPEN) socket.close(code, reason);
+        }
+
+        socket.on("close", () => {
+            if (tokenExpiryTimer) clearTimeout(tokenExpiryTimer);
+        });
+
         socket.on("message", async (rowData) => {
-            const data = JSON.parse(rowData.toString());
-            const msgType = data.type;
+            try {
+                const data = JSON.parse(rowData.toString());
 
-            if(msgType === "AUTH"){
-                const accessToken = data.token;
+                if (data.type === "AUTH") {
+                    try {
+                        const decode = jwt.verify(data.token, env.jwtAccessSecret);
+                        if (typeof decode === "string" || typeof decode.userId !== "string") {
+                            throw new Error("Invalid token");
+                        }
 
-                try{
-                    const decode = jwt.verify(accessToken, env.jwtAccessSecret);
+                        userId = decode.userId;
+                        if (tokenExpiryTimer) clearTimeout(tokenExpiryTimer);
 
-                    if(typeof decode === "string" || typeof decode.userId !== "string") {
-                        throw new Error("Invalid token");
+                        // set a timer to automatically close the socket when the token expires
+                        if (typeof decode.exp === "number") {
+                            const remainingTime = decode.exp * 1000 - Date.now();
+                            tokenExpiryTimer = setTimeout(() => {
+                                send({ type: "AUTH_EXPIRED", data: { message: "Authentication expired !" } });
+                                close(4001, "Authentication expired");
+                            }, Math.max(0, remainingTime));
+                        }
+
+                        send({ type: "AUTH_SUCCESS", data: { message: "Authentication successful !" } });
+                    } catch (error) {
+                        userId = null;
+                        send({ type: "ERROR", data: { message: "Invalid or expired token !" } });
+                        const closeCode = error instanceof jwt.TokenExpiredError ? 4001 : 4003;
+                        close(closeCode, "Authentication failed");
                     }
-
-                    userId = decode.userId;
-
-                    socket.send(JSON.stringify({type: "AUTH_SUCCESS", data: { message: "Authentication successful !" }}));
-                }catch (error) {
-                    socket.send(JSON.stringify({ type: "ERROR", data: { message: "Invalid token !" } }));
-                    socket.close();
-                }
-            }
-
-            if(msgType === "MESSAGE"){
-                const message = data.data;
-
-                if(!userId){
-                    socket.send(JSON.stringify({ type: "ERROR", data: { message: "User not authenticated !" } }));
-                    socket.close();
                     return;
                 }
 
-                try{
-                    const newMessage = await addMessage(message, userId, 'user');
-                    socket.send(JSON.stringify({ type: "MESSAGE_ADDED", data: { newMessage } }));
+                if (data.type === "MESSAGE") {
+                    if (!userId) {
+                        send({ type: "ERROR", data: { message: "User not authenticated !" } });
+                        close(4003, "Not authenticated");
+                        return;
+                    }
 
-                    getResponseFromAI(message).then(async (response) => {
-                        const newMessage = await addMessage(response, userId as string, 'modal');
-                        socket.send(JSON.stringify({ type: "RESPONSE", data: { newMessage } }));
-                    });
-                } catch (error) {
-                    console.error("Error adding message:", error);
-                    socket.send(JSON.stringify({ type: "ERROR", data: { message: "Failed to add message !" } }));
+                    if (typeof data.data !== "string" || !data.data.trim()) {
+                        send({ type: "ERROR", data: { message: "Message must be a non-empty string !" } });
+                        return;
+                    }
+
+                    const authenticatedUserId = userId;
+                    const newMessage = await addMessage(data.data, authenticatedUserId, "user");
+                    send({ type: "MESSAGE_ADDED", data: { newMessage } });
+
+                    try {
+                        const response = await getResponseFromAI(data.data);
+                        const responseMessage = await addMessage(response, authenticatedUserId, "modal");
+                        send({ type: "RESPONSE", data: { newMessage: responseMessage } });
+                    } catch (error) {
+                        console.error("Error generating AI response:", error);
+                        send({ type: "ERROR", data: { message: "Failed to generate a response!" } });
+                    }
                 }
+            } catch (error) {
+                console.error("Error handling WebSocket message:", error);
+                send({ type: "ERROR", data: { message: "Invalid WebSocket message!" } });
             }
         });
     });

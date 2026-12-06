@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import Sidebar from "@/components/page/sidebar";
-import { logout } from "@/api/auth-api";
+import { logout, refresh } from "@/api/auth-api";
 import { CircleCheck } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
@@ -37,14 +37,21 @@ export default function Home() {
   }
 
   useEffect(() => {
-    async function initSocket(){
+    let isActive = true; // flag to track if the component is still mounted
+    let isRefreshing = false; // flag to track if a token refresh is in progress
+
+    function initSocket(accessToken: string | null){
+      if (!isActive || !accessToken) return;
+
       const apiUrl = new URL(import.meta.env.VITE_SOCKET_URL);
       const newSocket = new WebSocket(apiUrl);
 
       newSocket.onopen = () => {
-        if (!token) return;
-        // send the token to validate the user when the connection is established
-        newSocket.send(JSON.stringify({ type: "AUTH", token }));
+        if (!isActive) { // if the component has unmounted, close the socket immediately
+          newSocket.close(1000, "Page unmounted");
+          return;
+        }
+        newSocket.send(JSON.stringify({ type: "AUTH", token: accessToken }));
       }
     
       newSocket.onmessage = (message) => {
@@ -58,8 +65,30 @@ export default function Home() {
         }
       }
 
-      newSocket.onclose = (event) => {
+      newSocket.onclose = async (event) => {
         if (socketRef.current === newSocket) socketRef.current = null;
+
+        if(isActive && event.code === 4001 && !isRefreshing){
+          isRefreshing = true;
+          try{
+            const newAccessToken = await refresh();
+            if (!isActive) return;
+            setToken(newAccessToken);
+            initSocket(newAccessToken);
+          }catch{
+            if (isActive) {
+              setUser(null);
+              setToken(null);
+              redirect("/login", { replace: true });
+            }
+          } finally {
+            isRefreshing = false;
+          }
+        } else if (isActive && event.code === 4003) {
+          setUser(null);
+          setToken(null);
+          redirect("/login", { replace: true });
+        }
       };
 
       socketRef.current = newSocket;
@@ -72,10 +101,11 @@ export default function Home() {
       }
     }
 
-    initSocket();
+    initSocket(token);
     fetchConversation();
 
     return () => {
+      isActive = false;
       const currentSocket = socketRef.current;
       socketRef.current = null;
       // close the socket if it's still open when the component unmounts
