@@ -76,16 +76,3 @@ export async function refresh(){
 
     return refreshPromise;
 }
-
-export async function test(){
-    try{
-        const res = await request.get("/auth/test");
-
-        return res.data;
-    }catch(error){
-        if(isAxiosError(error)){
-            return error.response?.data;
-        }
-        return {success: false, msg: "Something went wrong !"}
-    }
-}
