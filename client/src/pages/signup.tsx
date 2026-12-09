@@ -16,7 +16,7 @@ export default function Signup() {
   const isRequesting = useRef(false);
   const [response, setResponse] = useState<ApiResponse | null>(null);
   const redirect = useNavigate();
-  const { setToken } = useAuth();
+  const { setToken, setUser } = useAuth();
 
   const { register, handleSubmit, formState: { errors } } = useForm<SignupData>();
 
@@ -32,6 +32,7 @@ export default function Signup() {
     setLoading(false);
 
     if(res.success){
+      setUser(res.user);
       setToken(res.accessToken);
       redirect("/");
       return;

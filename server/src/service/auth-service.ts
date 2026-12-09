@@ -19,6 +19,11 @@ export async function signup(data: SignupData){
         throw new AppError("Failed to create user !", 500);
     }
 
+    const safeUser = await dbActions.getUserById(newUserId);
+    if(!safeUser){
+        throw new AppError("Failed to retrieve created user !", 500);
+    }
+
     const accessToken = generateAccessToken(newUserId);
     const refreshToken = generateRefreshToken();
 
@@ -26,7 +31,7 @@ export async function signup(data: SignupData){
 
     await dbActions.insertRefreshToken(newUserId, hashedRefreshToken);
 
-    return { accessToken, refreshToken };
+    return { accessToken, refreshToken, user: safeUser };
 }
 
 export async function login(data: LoginData){
@@ -36,6 +41,11 @@ export async function login(data: LoginData){
         throw new AppError("Invalid email or password !", 401);
     }
 
+    const safeUser = await dbActions.getUserById(user.id);
+    if(!safeUser){
+        throw new AppError("User not found !", 404);
+    }
+
     const accessToken = generateAccessToken(user.id);
     const refreshToken = generateRefreshToken();
 
@@ -43,7 +53,7 @@ export async function login(data: LoginData){
 
     await dbActions.insertRefreshToken(user.id, hashedRefreshToken);
 
-    return { accessToken, refreshToken };
+    return { accessToken, refreshToken, user: safeUser };
 }
 
 export async function getUser(userId: string){

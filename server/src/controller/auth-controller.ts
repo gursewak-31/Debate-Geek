@@ -5,10 +5,10 @@ import AppError from "../errors/app-error.js";
 
 export async function signup(req: Request, res: Response, next: NextFunction){
     try{
-        const {accessToken, refreshToken} = await authServices.signup(req.body);
+        const {accessToken, refreshToken, user} = await authServices.signup(req.body);
 
         setRefreshCookie(res, refreshToken);
-        res.status(201).json({success: true, msg: "User created successfully !", accessToken});
+        res.status(201).json({success: true, msg: "User created successfully !", accessToken, user});
     }catch(error){
         next(error);
     }
@@ -16,10 +16,10 @@ export async function signup(req: Request, res: Response, next: NextFunction){
 
 export async function login(req: Request, res: Response, next: NextFunction){
     try{
-        const { accessToken, refreshToken } = await authServices.login(req.body);
+        const { accessToken, refreshToken, user } = await authServices.login(req.body);
 
         setRefreshCookie(res, refreshToken);
-        res.status(200).json({success: true, msg: "User login successfully !", accessToken});
+        res.status(200).json({success: true, msg: "User login successfully !", accessToken, user});
     }catch(error){
         next(error);
     }

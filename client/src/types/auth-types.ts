@@ -27,4 +27,6 @@ export interface AuthContext{
     setUser: React.Dispatch<React.SetStateAction<User | null>>;
     token: string | null;
     setToken: React.Dispatch<React.SetStateAction<string | null>>;
+    isLoading: boolean;
+    setIsLoading: React.Dispatch<React.SetStateAction<boolean>>;
 }
