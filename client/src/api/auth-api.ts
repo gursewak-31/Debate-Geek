@@ -1,9 +1,9 @@
-import type { LoginData, SignupData } from "@/types/auth-types";
+import type { ApiResponse, LoginData, SignupData } from "@/types/auth-types";
 import { request } from "./api-config";
 import { isAxiosError } from "axios";
 import { updateToken } from "@/utils/token-bridge";
 
-export async function signup(data: SignupData){
+export async function signup(data: SignupData): Promise<ApiResponse>{
     try{
         const res = await request.post("/auth/signup", data, {headers: {"Content-Type": "application/json"}});
 
@@ -16,7 +16,7 @@ export async function signup(data: SignupData){
     }
 }
 
-export async function login(data: LoginData){
+export async function login(data: LoginData): Promise<ApiResponse>{
     try{
         const res = await request.post("/auth/login", data, {headers: {"Content-Type": "application/json"}});
 
@@ -29,7 +29,7 @@ export async function login(data: LoginData){
     }
 }
 
-export async function getUser(accessToken: string){
+export async function getUser(accessToken: string): Promise<ApiResponse>{
     try{
         const res = await request.get("/auth/user", {headers: {"Authorization": `Bearer ${accessToken}`}});
 
@@ -42,7 +42,7 @@ export async function getUser(accessToken: string){
     }
 }
 
-export async function logout(){
+export async function logout(): Promise<ApiResponse>{
     try{
         const res = await request.post("/auth/logout");
         return res.data;

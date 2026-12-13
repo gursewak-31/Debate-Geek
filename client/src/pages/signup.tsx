@@ -31,7 +31,7 @@ export default function Signup() {
     isRequesting.current = false;
     setLoading(false);
 
-    if(res.success){
+    if(res.success && res.accessToken && res.user){
       setUser(res.user);
       setToken(res.accessToken);
       redirect("/");

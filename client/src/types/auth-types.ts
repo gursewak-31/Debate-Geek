@@ -13,6 +13,8 @@ export interface SignupData{
 export interface ApiResponse{
     success: boolean;
     msg: string;
+    accessToken?: string;
+    user?: User;
 }
 
 export interface User{

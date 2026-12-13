@@ -22,6 +22,9 @@ export default function AuthProvider({ children }: {children: React.ReactNode}){
                 }
     
                 const res = await getUser(accessToken);
+
+                if(!res.success || !res.user)
+                    throw new Error("Failed to fetch user data");
     
                 if (isActive) setUser(res.success ? res.user : null);
             } catch {
