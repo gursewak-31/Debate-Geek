@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import Sidebar from "@/components/page/sidebar";
 import { logout, refresh } from "@/api/auth-api";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, LoaderCircle } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
@@ -16,6 +16,7 @@ export default function Home() {
   const socketRef = useRef<WebSocket | null>(null);
   const { user, setUser, token, setToken } = useAuth();
   const [conversation, setConversation] = useState<StoredMessage[]>([]); // store chat history
+  const [isWaitingForResponse, setIsWaitingForResponse] = useState(false); // track if waiting for a response from the server
   const redirect = useNavigate();
   const chatRef = useRef<HTMLDivElement | null>(null);
 
@@ -28,11 +29,12 @@ export default function Home() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>){
     e.preventDefault();
-    if(!msg || !user || !token || !socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+    if(!msg.trim() || isWaitingForResponse || !user || !token || !socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
 
     const data = JSON.stringify({type: "MESSAGE", data: msg, userId: user.id});
 
     socketRef.current.send(data);
+    setIsWaitingForResponse(true);
     setMsg("");
   }
 
@@ -60,8 +62,11 @@ export default function Home() {
 
         if(msgType === "RESPONSE"){
           setConversation((prev) => [...prev, msgDetail.data.newMessage]);
+          setIsWaitingForResponse(false);
         }else if(msgType === "MESSAGE_ADDED"){
           setConversation((prev) => [...prev, msgDetail.data.newMessage]);
+        } else if (msgType === "ERROR") {
+          setIsWaitingForResponse(false);
         }
       }
 
@@ -119,7 +124,7 @@ export default function Home() {
     if(!chatRef.current) return;
     const element = chatRef.current;
     element.scrollTop = element.scrollHeight; // always scroll div to end by default
-  }, [conversation]);
+  }, [conversation, isWaitingForResponse]);
 
   return (
     <main className="dark flex min-h-dvh bg-[#0b0d12] text-white">
@@ -144,6 +149,8 @@ export default function Home() {
             </div>
           )}
 
+          {isWaitingForResponse && <ResponseLoading />}
+
         </section>
 
         <form className="border-t border-white/10 bg-[#0e1117] p-2 sm:p-2" onSubmit={handleSubmit}>
@@ -157,8 +164,9 @@ export default function Home() {
               onChange={(e) => setMsg(e.target.value)}
             />
             <div className="flex items-center justify-end px-2 pb-1 pt-2">
-              <Button type="submit" className="h-9 gap-2 bg-violet-400 px-4 font-semibold text-[#11121a] hover:bg-violet-300">
-                Send message
+              <Button type="submit" disabled={isWaitingForResponse} className="h-9 gap-2 bg-violet-400 px-4 font-semibold text-[#11121a] hover:bg-violet-300 disabled:cursor-not-allowed disabled:opacity-60">
+                {isWaitingForResponse && <LoaderCircle size={15} className="animate-spin" aria-hidden="true" />}
+                {isWaitingForResponse ? "Waiting..." : "Send message"}
               </Button>
             </div>
           </div>
@@ -167,6 +175,23 @@ export default function Home() {
       </div>
       </div>
     </main>
+  );
+}
+
+function ResponseLoading() {
+  return (
+    <Message aria-live="polite" aria-label="Debate Geek is preparing a response" className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <MessageContent>
+        <div className="flex w-full items-center justify-start gap-2">
+          <Bubble>
+            <BubbleContent className="flex items-center gap-2 text-slate-300">
+              <LoaderCircle size={15} className="animate-spin text-violet-300" aria-hidden="true" />
+              <span>Thinking...</span>
+            </BubbleContent>
+          </Bubble>
+        </div>
+      </MessageContent>
+    </Message>
   );
 }
 
