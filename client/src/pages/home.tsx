@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import Sidebar from "@/components/page/sidebar";
 import { logout, refresh } from "@/api/auth-api";
-import { CircleCheck, LoaderCircle } from "lucide-react";
+import { CircleCheck, LoaderCircle, MessageCircleWarning } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
@@ -17,6 +17,7 @@ export default function Home() {
   const { user, setUser, token, setToken } = useAuth();
   const [conversation, setConversation] = useState<StoredMessage[]>([]); // store chat history
   const [isWaitingForResponse, setIsWaitingForResponse] = useState(false); // track if waiting for a response from the server
+  const [response, setResponse] = useState<{ success: boolean; message: string } | null>(null);
   const redirect = useNavigate();
   const chatRef = useRef<HTMLDivElement | null>(null);
 
@@ -60,12 +61,23 @@ export default function Home() {
         const msgDetail = JSON.parse(message.data);
         const msgType = msgDetail.type;
 
-        if(msgType === "RESPONSE"){
+        if(msgType === "MESSAGE_RESPONSE"){
+          setConversation((prev) => prev.map((msg, idx) => idx === prev.length - 1 && msg.status === "pending" ? {...msg, status: "success"} : msg)); // update the last message status to success
           setConversation((prev) => [...prev, msgDetail.data.newMessage]);
           setIsWaitingForResponse(false);
+          setResponse({ success: true, message: 'Receive response successfully !' });
         }else if(msgType === "MESSAGE_ADDED"){
           setConversation((prev) => [...prev, msgDetail.data.newMessage]);
-        } else if (msgType === "ERROR") {
+          setResponse({ success: true, message: 'Message sent successfully !' });
+        } else if (msgType === "MESSAGE_ERROR") {
+          setResponse({ success: false, message: msgDetail.data.message });
+          setIsWaitingForResponse(false);
+        }else if (msgType === "RESPONSE_ERROR") {
+          setConversation((prev) => prev.map((msg, idx) => idx === prev.length - 1 && msg.status === "pending" ? {...msg, status: "failed"} : msg)); // update the last message status to failed
+          setResponse({ success: false, message: msgDetail.data.message });
+          setIsWaitingForResponse(false);
+        }else if(msgType === "AUTH_ERROR"){
+          setResponse({ success: false, message: "Something went wrong !" });
           setIsWaitingForResponse(false);
         }
       }
@@ -126,6 +138,13 @@ export default function Home() {
     element.scrollTop = element.scrollHeight; // always scroll div to end by default
   }, [conversation, isWaitingForResponse]);
 
+  useEffect(() => {
+    if(!response) return;
+
+    const timer = setTimeout(() => setResponse(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [response]);
+
   return (
     <main className="dark flex min-h-dvh bg-[#0b0d12] text-white">
       <Sidebar onLogout={handleLogout} />
@@ -150,7 +169,12 @@ export default function Home() {
           )}
 
           {isWaitingForResponse && <ResponseLoading />}
-
+          {response && !response.success && (
+            <div className="text-center text-red-500 bg-red-500/10 p-2 rounded-md text-sm font-light">
+              <MessageCircleWarning className="inline mr-2" size={15} />
+              {response.message}
+            </div>
+          )}
         </section>
 
         <form className="border-t border-white/10 bg-[#0e1117] p-2 sm:p-2" onSubmit={handleSubmit}>
@@ -211,12 +235,21 @@ function ConversationMsg({ data }: {data: StoredMessage}){
               {time}
             </span>
           )}
+
           <Bubble>
             <BubbleContent className="max-w-2xl">
               {data.message}
             </BubbleContent>
           </Bubble>
-          <CircleCheck size={14} color="#62748e" strokeWidth={1.25} />
+
+          {data.status == "pending" ? (
+            <LoaderCircle size={14} className="animate-spin text-slate-500" aria-hidden="true" />
+          ) : data.status == "failed" ? (
+            <MessageCircleWarning size={14} color="#ff4d6d" strokeWidth={1.25} />
+          ) : (
+            <CircleCheck size={14} color="#62748e" strokeWidth={1.25} />
+          )}
+
           {!isSendByUser && (
             <span className="shrink-0 text-xs text-slate-500 opacity-0 transition-opacity group-hover/message:opacity-100">
               {time}

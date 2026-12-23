@@ -1,6 +1,6 @@
 import type { Server } from "http";
 import { WebSocketServer } from "ws";
-import { addMessage } from "./database/app-actions.js";
+import { addMessage, updateMessageStatus } from "./service/app-service.js";
 import env from "./config/env.js";
 import jwt from "jsonwebtoken";
 import { getResponseFromAI } from "./service/app-service.js";
@@ -50,49 +50,51 @@ export default function setupWebSocket(server: Server){
                         if (typeof decode.exp === "number") {
                             const remainingTime = decode.exp * 1000 - Date.now();
                             tokenExpiryTimer = setTimeout(() => {
-                                send({ type: "AUTH_EXPIRED", data: { message: "Authentication expired !" } });
-                                close(4001, "Authentication expired");
+                                send({ type: "AUTH_ERROR", data: { message: "Authentication expired !" } });
+                                close(4001, "Authentication expired !");
                             }, Math.max(0, remainingTime));
                         }
 
                         send({ type: "AUTH_SUCCESS", data: { message: "Authentication successful !" } });
                     } catch (error) {
                         userId = null;
-                        send({ type: "ERROR", data: { message: "Invalid or expired token !" } });
+                        send({ type: "AUTH_ERROR", data: { message: "Invalid or expired token !" } });
                         const closeCode = error instanceof jwt.TokenExpiredError ? 4001 : 4003;
-                        close(closeCode, "Authentication failed");
+                        close(closeCode, "Authentication failed !");
                     }
                     return;
                 }
 
                 if (data.type === "MESSAGE") {
                     if (!userId) {
-                        send({ type: "ERROR", data: { message: "User not authenticated !" } });
-                        close(4003, "Not authenticated");
+                        send({ type: "AUTH_ERROR", data: { message: "User not authenticated !" } });
+                        close(4003, "Not authenticated !");
                         return;
                     }
 
                     if (typeof data.data !== "string" || !data.data.trim()) {
-                        send({ type: "ERROR", data: { message: "Message must be a non-empty string !" } });
+                        send({ type: "MESSAGE_ERROR", data: { message: "Message must be a non-empty string !" } });
                         return;
                     }
 
                     const authenticatedUserId = userId;
-                    const newMessage = await addMessage(data.data, authenticatedUserId, "user");
+                    const newMessage = await addMessage(data.data, authenticatedUserId, "user", 'pending');
                     send({ type: "MESSAGE_ADDED", data: { newMessage } });
 
                     try {
                         const response = await getResponseFromAI(data.data);
-                        const responseMessage = await addMessage(response, authenticatedUserId, "modal");
-                        send({ type: "RESPONSE", data: { newMessage: responseMessage } });
+                        await updateMessageStatus(newMessage.id, 'success'); // update user message status in DB
+                        const responseMessage = await addMessage(response ?? "test", authenticatedUserId, "modal", 'success');
+                        send({ type: "MESSAGE_RESPONSE", data: { newMessage: responseMessage } });
                     } catch (error) {
+                        await updateMessageStatus(newMessage.id, 'failed'); // update user message status in DB
                         console.error("Error generating AI response:", error);
-                        send({ type: "ERROR", data: { message: "Failed to generate a response!" } });
+                        send({ type: "RESPONSE_ERROR", data: { message: "Failed to generate a response !" } });
                     }
                 }
             } catch (error) {
                 console.error("Error handling WebSocket message:", error);
-                send({ type: "ERROR", data: { message: "Invalid WebSocket message!" } });
+                send({ type: "MESSAGE_ERROR", data: { message: "Failed to send message !" } });
             }
         });
     });
