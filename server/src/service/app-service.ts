@@ -1,5 +1,6 @@
 import * as dbActions from "../database/app-actions.js";
 import assistant from "../config/ai-modal.js";
+import instructions from "../config/ai-instructions.js";
 import type { MessageSender, MessageStatus } from "../types/app-types.js";
 
 export async function addMessage(message: string, userId: string, sender: MessageSender, status: MessageStatus) {
@@ -19,7 +20,10 @@ export async function updateMessageStatus(messagesId: string, status: MessageSta
 export async function getResponseFromAI(message: string) {
     const response = await assistant.models.generateContent({
         model: "gemini-3.5-flash-lite",
-        contents: message
+        contents: message,
+        config: {
+            systemInstruction: instructions
+        }
     });
 
     if (!response || !response.text) {
