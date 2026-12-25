@@ -1,4 +1,4 @@
-import pool from "./connection.js";
+import pool from "../config/connection.js";
 import type { Message, MessageSender, MessageStatus } from "../types/app-types.js";
 
 export async function addMessage(message: string, userId: string, sender: MessageSender, status: MessageStatus){

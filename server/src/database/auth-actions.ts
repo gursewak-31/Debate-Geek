@@ -1,5 +1,5 @@
 import type { SignupData, StoredUser, User, RefreshToken, InsertedId } from "../types/auth-types.js";
-import pool from "./connection.js";
+import pool from "../config/connection.js";
 
 export async function insertUser(data: SignupData){
     const result = await pool.query<InsertedId>(
