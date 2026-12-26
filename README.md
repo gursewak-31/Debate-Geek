@@ -1,23 +1,50 @@
 # Debate Geek
 
-Debate Geek is an AI chat app where Gemini acts as a friendly debate opponent. Share an opinion or claim and the assistant takes the opposite side, replying with a short, playful counterargument. It keeps the conversation focused on the current debate, and after seven user messages it declares the user the winner and invites them to start another debate.
+Debate Geek is an AI chat app where Google Gemini plays a friendly debate opponent. Share an opinion or claim and the assistant takes the opposite side with a short, playful counterargument.
 
-The app includes account signup and login, persistent per-user chat history, and live chat updates over WebSockets. The assistant is intentionally debate-focused and does not act as a general-purpose chatbot.
+Each debate is saved with its own generated topic and conversation history. Start a new debate from the sidebar or select a previous debate to revisit its messages. The assistant is designed for lighthearted debates, not general-purpose questions or tasks.
+
+## Features
+
+- Sign up, log in, and log out
+- Start multiple debates, each with a Gemini-generated topic
+- Browse and reopen saved debates from the sidebar
+- Exchange messages live over WebSockets
+- Store debates and message history in PostgreSQL
+- Receive short, friendly counterarguments from Gemini
 
 ## Tech stack
 
 - **Client:** React 19, TypeScript, Vite, Tailwind CSS
 - **Server:** Node.js, Express, TypeScript, WebSockets
-- **AI:** Google Gemini via `@google/genai` (model configured in `server/src/service/app-service.ts`)
+- **AI:** Google Gemini through `@google/genai`
 - **Database:** PostgreSQL
-- **Authentication:** JWT access tokens and refresh tokens stored as secure, HTTP-only cookies
+- **Authentication:** JWT access tokens and refresh tokens in HTTP-only cookies
 
 ## Project structure
 
 ```text
 Debate-Geek/
-├── client/   # React web app
-└── server/   # Express API, WebSocket chat, and Gemini integration
+|-- client/
+|   |-- public/
+|   `-- src/
+|       |-- api/          # HTTP API helpers
+|       |-- components/   # Shared page and UI components
+|       |-- context/      # Authentication state
+|       |-- hooks/        # Client hooks
+|       |-- pages/        # Login, signup, and debate room
+|       |-- routes/       # Public and protected route guards
+|       `-- types/        # Client TypeScript types
+`-- server/
+    `-- src/
+        |-- config/       # Environment, database, and Gemini setup
+        |-- controller/   # HTTP request handlers
+        |-- database/     # PostgreSQL queries
+        |-- middleware/   # Authentication, validation, and errors
+        |-- router/       # API route definitions
+        |-- schemas/      # Request validation schemas
+        |-- service/      # Application and authentication logic
+        `-- websocket.ts  # Live chat and socket authentication
 ```
 
 ## Requirements
@@ -30,20 +57,13 @@ Debate-Geek/
 
 ### 1. Configure the server
 
-Copy `server/.env.example` to `server/.env`, then replace its placeholder values with your local settings. In particular, set `CONNECTION_STRING` to your PostgreSQL connection string and `GEMINI_API_KEY` to your Gemini API key. The example file already includes the required variable names and a default client origin.
-
-The application expects `users`, `messages`, and refresh-token tables with columns used by the queries in `server/src/database/`. This repository does not currently include a schema or migration file, so create those tables before starting the server.
+Copy `server/.env.example` to `server/.env` and replace the placeholder values. Set `CONNECTION_STRING` to your PostgreSQL connection string and `GEMINI_API_KEY` to your Gemini API key. The example file includes the server port and allowed client origin.
 
 ### 2. Configure the client
 
-Create `client/.env` with the server's HTTP and WebSocket URLs:
+Copy `client/.env.example` to `client/.env`. Update `VITE_API_URL` and `VITE_SOCKET_URL` if your server is not running at the example URL.
 
-```env
-VITE_API_URL=http://localhost:3000
-VITE_SOCKET_URL=ws://localhost:3000
-```
-
-Set `CLIENT_ORIGIN` to the origin where the client is running. Keep the client API and socket URLs pointed at the same server.
+The server expects PostgreSQL `users`, `refresh_tokens`, `debates`, and `messages` tables with the columns referenced by the queries in `server/src/database/`. This repository does not currently include a schema or migration file, so create the required tables before starting the server.
 
 ### 3. Install dependencies
 
@@ -77,32 +97,34 @@ cd client
 npm run dev
 ```
 
-Open the local URL printed by Vite (usually `http://localhost:5173`), then sign up or log in to start chatting.
+Open the local URL printed by Vite (usually `http://localhost:5173`), then sign up or log in to start a debate.
 
 ## Available scripts
 
 ### Server (`server/`)
 
-- `npm run dev` — run the TypeScript server with file watching
-- `npm run build` — compile the server with TypeScript
-- `npm start` — run the compiled server from `dist/`
+- `npm run dev` - run the TypeScript server with file watching
+- `npm run build` - compile the server with TypeScript
+- `npm start` - run the compiled server from `dist/`
 
 ### Client (`client/`)
 
-- `npm run dev` — start the Vite development server
-- `npm run build` — type-check and build the client
-- `npm run preview` — preview a production client build
-- `npm run lint` — run ESLint
+- `npm run dev` - start the Vite development server
+- `npm run build` - type-check and build the client
+- `npm run preview` - preview a production client build
+- `npm run lint` - run ESLint
 
 ## API overview
 
-The server exposes these HTTP routes:
+All listed HTTP endpoints are served by the server. Routes marked as authenticated require a valid access token.
 
 | Method | Route | Purpose |
 | --- | --- | --- |
 | `POST` | `/auth/signup` | Create an account |
 | `POST` | `/auth/login` | Log in |
-| `GET` | `/auth/user` | Get the authenticated user |
-| `GET` | `/auth/refresh` | Refresh the access token |
+| `GET` | `/auth/user` | Get the authenticated user (authenticated) |
+| `GET` | `/auth/refresh` | Refresh the access token using the refresh cookie |
 | `POST` | `/auth/logout` | Log out and revoke the refresh token |
-| `GET` | `/app/conversation` | Load the authenticated user's saved messages |
+| `GET` | `/app/debates` | List the authenticated user's debates (authenticated) |
+| `GET` | `/app/conversation/:debateId` | Load a debate's saved messages (authenticated) |
+
