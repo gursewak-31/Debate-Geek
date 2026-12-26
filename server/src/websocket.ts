@@ -1,9 +1,10 @@
 import type { Server } from "http";
 import { WebSocketServer } from "ws";
-import { addMessage, updateMessageStatus } from "./service/app-service.js";
+import { addMessage, updateMessageStatus, addDebate, updateDebateTopicStatus } from "./service/app-service.js";
 import env from "./config/env.js";
 import jwt from "jsonwebtoken";
 import { getResponseFromAI } from "./service/app-service.js";
+import type { Debate } from "./types/app-types.js";
 
 export default function setupWebSocket(server: Server){
     const webSocket = new WebSocketServer({ noServer: true });
@@ -78,15 +79,32 @@ export default function setupWebSocket(server: Server){
                     }
 
                     const authenticatedUserId = userId;
-                    const newMessage = await addMessage(data.data, authenticatedUserId, "user", 'pending');
+                    let newDebateData: Debate | undefined = undefined;
+                    let debateId = data.debateId;
+                    
+                    // if user start new debate then create new debate in DB
+                    if(data.action === "NEW_DEBATE"){
+                        newDebateData = await addDebate(null, 'pending', authenticatedUserId);
+
+                        if(!newDebateData){
+                            send({ type: "MESSAGE_ERROR", data: { message: "Failed to start a new debate !" } });
+                            return;
+                        }
+
+                        debateId = newDebateData.id; // new debate id used to store messages
+                    }
+
+                    const newMessage = await addMessage(data.data, authenticatedUserId, debateId, "user", 'pending');
                     send({ type: "MESSAGE_ADDED", data: { newMessage } });
 
                     try {
-                        const response = await getResponseFromAI(data.data);
+                        const res = await getResponseFromAI(data.data);
+                        await updateDebateTopicStatus(res.topic, 'generated', debateId); // update topic and topic status
                         await updateMessageStatus(newMessage.id, 'success'); // update user message status in DB
-                        const responseMessage = await addMessage(response ?? "test", authenticatedUserId, "modal", 'success');
-                        send({ type: "MESSAGE_RESPONSE", data: { newMessage: responseMessage } });
+                        const responseMessage = await addMessage(res.response, authenticatedUserId, debateId, "modal", 'success');
+                        send({ type: "MESSAGE_RESPONSE", data: { newMessage: responseMessage, newDebate:  {...newDebateData, topic: res.topic, topic_status: "generated"}} });
                     } catch (error) {
+                        await updateDebateTopicStatus(null, 'failed', debateId); // update topic status
                         await updateMessageStatus(newMessage.id, 'failed'); // update user message status in DB
                         console.error("Error generating AI response:", error);
                         send({ type: "RESPONSE_ERROR", data: { message: "Failed to generate a response !" } });

@@ -1,16 +1,26 @@
 import * as dbActions from "../database/app-actions.js";
 import assistant from "../config/ai-modal.js";
 import instructions from "../config/ai-instructions.js";
-import type { MessageSender, MessageStatus } from "../types/app-types.js";
+import type { MessageSender, MessageStatus, assistantResponse, DebateTopicStatus } from "../types/app-types.js";
 
-export async function addMessage(message: string, userId: string, sender: MessageSender, status: MessageStatus) {
-    const newMessage = await dbActions.addMessage(message, userId, sender, status);
+export async function addDebate(topic: string | null, topic_status: string, userId: string){
+    const debateId = await dbActions.addDebate(topic, topic_status, userId);
+
+    return debateId;
+}
+
+export async function addMessage(message: string, userId: string, debateId: string | undefined, sender: MessageSender, status: MessageStatus) {
+    const newMessage = await dbActions.addMessage(message, userId, debateId, sender, status);
 
     if (!newMessage) {
         throw new Error("Failed to add new message to the database.");
     }
 
     return newMessage;
+}
+
+export async function updateDebateTopicStatus(topic: string | null, status: DebateTopicStatus, debateId: string){
+    await dbActions.updateDebateTopicStatus(topic, status, debateId);
 }
 
 export async function updateMessageStatus(messagesId: string, status: MessageStatus){
@@ -30,11 +40,21 @@ export async function getResponseFromAI(message: string) {
         throw new Error("Failed to get a response from the AI model.");
     }
 
-    return response.text;
+    const responseText = (response.text).replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+
+    const parsedResponse = JSON.parse(responseText);
+
+    return parsedResponse as assistantResponse;
 }
 
-export async function getConversation(userId: string){
-    const conversation = await dbActions.getConversation(userId);
+export async function getDebates(userId: string){
+    const debates = await dbActions.getDebates(userId);
+
+    return debates;
+}
+
+export async function getConversation(userId: string, debateId: string){
+    const conversation = await dbActions.getConversation(userId, debateId);
 
     return conversation;
 }

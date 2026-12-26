@@ -4,6 +4,8 @@ import authMiddleware from "../middleware/auth-middleware.js";
 
 const router = Router();
 
-router.use("/conversation", authMiddleware, appController.getConversation);
+router.use("/conversation/:debateId", authMiddleware, appController.getConversation);
+
+router.use("/debates/", authMiddleware, appController.getDebates);
 
 export default router;

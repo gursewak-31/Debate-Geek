@@ -8,13 +8,15 @@ import { useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { Message, MessageContent } from "@/components/ui/message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
-import type { StoredMessage } from "@/types/app-types";
-import { getConversation } from "@/api/app-api";
+import type { Debate, StoredMessage } from "@/types/app-types";
+import { getConversation, getDebates } from "@/api/app-api";
 
 export default function Home() {
   const [msg, setMsg] = useState("");
   const socketRef = useRef<WebSocket | null>(null);
   const { user, setUser, token, setToken } = useAuth();
+  const [debates, setDebates] = useState<Debate[]>([]); // store debates
+  const [currentDebate, setCurrentDebate] = useState<Debate | null>(null); // store current debate
   const [conversation, setConversation] = useState<StoredMessage[]>([]); // store chat history
   const [isWaitingForResponse, setIsWaitingForResponse] = useState(false); // track if waiting for a response from the server
   const [response, setResponse] = useState<{ success: boolean; message: string } | null>(null);
@@ -32,7 +34,7 @@ export default function Home() {
     e.preventDefault();
     if(!msg.trim() || isWaitingForResponse || !user || !token || !socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
 
-    const data = JSON.stringify({type: "MESSAGE", data: msg, userId: user.id});
+    const data = JSON.stringify({type: "MESSAGE", data: msg, userId: user.id, debateId: currentDebate?.id, action: currentDebate ? 'CONTINUE_DEBATE' : 'NEW_DEBATE'});
 
     socketRef.current.send(data);
     setIsWaitingForResponse(true);
@@ -63,6 +65,10 @@ export default function Home() {
 
         if(msgType === "MESSAGE_RESPONSE"){
           setConversation((prev) => prev.map((msg, idx) => idx === prev.length - 1 && msg.status === "pending" ? {...msg, status: "success"} : msg)); // update the last message status to success
+          if(msgDetail.data.newDebate){ // if new debate created
+            setDebates(prev => [...prev, msgDetail.data.newDebate]);
+            setCurrentDebate(msgDetail.data.newDebate); // set new created debate to current debate
+          }
           setConversation((prev) => [...prev, msgDetail.data.newMessage]);
           setIsWaitingForResponse(false);
           setResponse({ success: true, message: 'Receive response successfully !' });
@@ -111,15 +117,16 @@ export default function Home() {
       socketRef.current = newSocket;
     }
 
-    async function fetchConversation(){
-      const res = await getConversation();
+    async function fetchDebates(){
+      const res = await getDebates();
+
       if(res.success){
-        setConversation(res.data);
+        setDebates(res.data);
       }
     }
 
     initSocket(token);
-    fetchConversation();
+    fetchDebates();
 
     return () => {
       isActive = false;
@@ -132,11 +139,26 @@ export default function Home() {
     };
   }, []);
 
+  async function fetchConversation(debateId: string){
+    const res = await getConversation(debateId);
+    if(res.success){
+      setConversation(res.data);
+    }
+  }
+
   useEffect(() => {
     if(!chatRef.current) return;
     const element = chatRef.current;
     element.scrollTop = element.scrollHeight; // always scroll div to end by default
   }, [conversation, isWaitingForResponse]);
+
+  useEffect(() => {
+    if(!currentDebate){
+      if(conversation.length > 0) setConversation([]);
+      return;
+    }
+    fetchConversation(currentDebate.id);
+  }, [currentDebate]);
 
   useEffect(() => {
     if(!response) return;
@@ -147,7 +169,7 @@ export default function Home() {
 
   return (
     <main className="dark flex min-h-dvh bg-[#0b0d12] text-white">
-      <Sidebar onLogout={handleLogout} />
+      <Sidebar onLogout={handleLogout} debates={debates} selectedDebate={currentDebate} setSelectedDebate={setCurrentDebate} />
       <div className="flex min-w-0 flex-1 justify-center px-4 py-6 sm:px-8">
       <div className="flex h-[calc(100dvh-3rem)] min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#11141b] shadow-2xl shadow-black/20">
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-7">
