@@ -66,7 +66,7 @@ export default function Home() {
         if(msgType === "MESSAGE_RESPONSE"){
           setConversation((prev) => prev.map((msg, idx) => idx === prev.length - 1 && msg.status === "pending" ? {...msg, status: "success"} : msg)); // update the last message status to success
           if(msgDetail.data.newDebate){ // if new debate created
-            setDebates(prev => [...prev, msgDetail.data.newDebate]);
+            setDebates(prev => [msgDetail.data.newDebate, ...prev]);
             setCurrentDebate(msgDetail.data.newDebate); // set new created debate to current debate
           }
           setConversation((prev) => [...prev, msgDetail.data.newMessage]);

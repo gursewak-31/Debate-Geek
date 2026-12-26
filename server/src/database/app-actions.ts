@@ -35,7 +35,7 @@ export async function updateMessageStatus(messageId: string, status: MessageStat
 
 export async function getDebates(userId: string){
     const result = await pool.query<Debate>(
-        "SELECT * FROM debates WHERE user_id = $1",
+        "SELECT * FROM debates WHERE user_id = $1 ORDER BY id DESC",
         [userId]
     );
 
