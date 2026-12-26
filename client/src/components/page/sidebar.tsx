@@ -29,12 +29,12 @@ export default function Sidebar({ onLogout, debates, selectedDebate, setSelected
 
           <hr className="border-white/[0.08] py-2" />
 
-          <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-white/[0.08] bg-[#0e1117]/40 py-2 mb-2">
+          <div className="sidebar-scrollbar min-h-0 flex-1 overflow-y-auto rounded-xl border border-white/[0.08] bg-[#0e1117]/40 py-2 mb-2">
             <Tabs orientation="vertical" value={selectedDebate?.id || ""}>
               <TabsList className="w-full gap-2 bg-transparent">
                 {debates.map((debate) => (
-                  <TabsTrigger key={debate.id} value={debate.id} onClick={() => setSelectedDebate(debate)} className="rounded-md text-slate-400 hover:bg-white/[0.04] hover:text-slate-100 data-active:bg-violet-300/10 data-active:text-violet-100 dark:data-active:border-violet-300/15 dark:data-active:bg-violet-300/10">
-                    {debate.topic_status == "generated" && debate.topic ? debate.topic : 'new debate'}
+                  <TabsTrigger key={debate.id} value={debate.id} title={debate.topic ?? 'new debate'} onClick={() => setSelectedDebate(debate)} className="min-w-0 rounded-md text-slate-400 truncate hover:bg-white/[0.04] hover:text-slate-100 data-active:bg-violet-300/10 data-active:text-violet-100 dark:data-active:border-violet-300/15 dark:data-active:bg-violet-300/10">
+                    {debate.topic ?? 'new debate'}
                   </TabsTrigger>
                 ))}
               </TabsList>
