@@ -98,7 +98,7 @@ export default function setupWebSocket(server: Server){
                     send({ type: "MESSAGE_ADDED", data: { newMessage } });
 
                     try {
-                        const res = await getResponseFromAI(data.data);
+                        const res = await getResponseFromAI(data.data, authenticatedUserId, debateId);
                         await updateDebateTopicStatus(res.topic, 'generated', debateId); // update topic and topic status
                         await updateMessageStatus(newMessage.id, 'success'); // update user message status in DB
                         const responseMessage = await addMessage(res.response, authenticatedUserId, debateId, "modal", 'success');

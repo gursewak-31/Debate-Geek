@@ -27,10 +27,25 @@ export async function updateMessageStatus(messagesId: string, status: MessageSta
     await dbActions.updateMessageStatus(messagesId, status);
 }
 
-export async function getResponseFromAI(message: string) {
+export async function getResponseFromAI(message: string, userId: string, debateId: string) {
+    // Fetch the conversation history for the given user and debate ID from the database
+    const conversation = await dbActions.getConversation(userId, debateId);
+
+    // validate and convert the conversation into the format expected by the AI model
+    const contents = conversation
+        .filter(({ status }) => status !== "failed")
+        .map(({ message, sender }) => ({
+            role: sender === "user" ? "user" as const : "model" as const,
+            parts: [{ text: message }]
+        }));
+
+    // if there is no previous conversation, mean its new debate started
+    // and we will only send the current message to the AI model
+    const hasPreviousConversation = contents.length > 1;
+
     const response = await assistant.models.generateContent({
         model: "gemini-3.5-flash-lite",
-        contents: message,
+        contents: hasPreviousConversation ? contents : message,
         config: {
             systemInstruction: instructions
         }
