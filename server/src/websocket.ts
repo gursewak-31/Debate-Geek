@@ -99,12 +99,23 @@ export default function setupWebSocket(server: Server){
 
                     try {
                         const res = await getResponseFromAI(data.data, authenticatedUserId, debateId);
-                        await updateDebateTopicStatus(res.topic, 'generated', debateId); // update topic and topic status
+                        if(data.action === "NEW_DEBATE" && newDebateData) {
+                            await updateDebateTopicStatus(res.topic, 'generated', debateId); // update topic and its status only when new debate is started
+                        }
                         await updateMessageStatus(newMessage.id, 'success'); // update user message status in DB
                         const responseMessage = await addMessage(res.response, authenticatedUserId, debateId, "modal", 'success');
-                        send({ type: "MESSAGE_RESPONSE", data: { newMessage: responseMessage, newDebate:  {...newDebateData, topic: res.topic, topic_status: "generated"}} });
+
+                        // send the AI response and new debate data (if new debate is started) back to the client
+                        send({ type: "MESSAGE_RESPONSE", data: {
+                            newMessage: responseMessage,
+                            newDebate: newDebateData
+                                ? { ...newDebateData, topic: res.topic, topic_status: "generated" }
+                                : null
+                        } });
                     } catch (error) {
-                        await updateDebateTopicStatus(null, 'failed', debateId); // update topic status
+                        if(data.action === "NEW_DEBATE" && newDebateData) {
+                            await updateDebateTopicStatus(null, 'failed', debateId); // update topic status to failed only when new debate is started and AI response fails
+                        }
                         await updateMessageStatus(newMessage.id, 'failed'); // update user message status in DB
                         console.error("Error generating AI response:", error);
                         send({ type: "RESPONSE_ERROR", data: { message: "Failed to generate a response !" } });
