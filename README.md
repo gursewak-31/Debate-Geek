@@ -36,6 +36,8 @@ Debate-Geek/
 |       |-- routes/       # Public and protected route guards
 |       `-- types/        # Client TypeScript types
 `-- server/
+    |-- database/
+    |   `-- schema.sql    # PostgreSQL tables
     `-- src/
         |-- config/       # Environment, database, and Gemini setup
         |-- controller/   # HTTP request handlers
@@ -63,9 +65,17 @@ Copy `server/.env.example` to `server/.env` and replace the placeholder values. 
 
 Copy `client/.env.example` to `client/.env`. Update `VITE_API_URL` and `VITE_SOCKET_URL` if your server is not running at the example URL.
 
-The server expects PostgreSQL `users`, `refresh_tokens`, `debates`, and `messages` tables with the columns referenced by the queries in `server/src/database/`. This repository does not currently include a schema or migration file, so create the required tables before starting the server.
+### 3. Create the database tables
 
-### 3. Install dependencies
+Run the schema against your PostgreSQL database before starting the server:
+
+```bash
+psql "your_postgresql_connection_string" -f server/database/schema.sql
+```
+
+The schema creates `users`, `refresh_tokens`, `debates`, and `messages`.
+
+### 4. Install dependencies
 
 In one terminal:
 
@@ -81,7 +91,7 @@ cd client
 npm install
 ```
 
-### 4. Run the app
+### 5. Run the app
 
 Start the server:
 

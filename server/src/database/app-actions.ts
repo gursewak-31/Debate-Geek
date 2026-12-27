@@ -44,7 +44,7 @@ export async function getDebates(userId: string){
 
 export async function getConversation(userId: string, debateId: string){
     const result = await pool.query<Message>(
-        "SELECT id, message, sender, status, created_at FROM messages WHERE user_id = $1 AND debate_id = $2",
+        "SELECT id, message, sender, status, created_at FROM messages WHERE user_id = $1 AND debate_id = $2 ORDER BY created_at ASC, id ASC",
         [userId, debateId]
     );
 
