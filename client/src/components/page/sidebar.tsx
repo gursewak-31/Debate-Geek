@@ -15,7 +15,7 @@ export default function Sidebar({ onLogout, debates, selectedDebate, setSelected
     <aside className="sticky top-0 flex h-dvh w-64 shrink-0 flex-col border-r border-white/10 bg-[#11141b] p-4">
       <a href="/" className="flex items-center gap-2 text-sm font-semibold tracking-wide">
         <span className="grid size-9 place-items-center rounded-xl bg-violet-400 font-black text-[#11121a]">D</span>
-        <span>DEBATE<span className="text-violet-300">AI</span></span>
+        <span>DEBATE<span className="text-violet-300">GEEK</span></span>
       </a>
 
       <div className="flex min-h-0 flex-1 flex-col py-4" id="middle">

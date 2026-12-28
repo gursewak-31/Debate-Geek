@@ -53,7 +53,7 @@ export default function Signup() {
       <section className="w-full max-w-md rounded-2xl border border-white/10 bg-[#11141b] p-6 shadow-2xl shadow-black/20 sm:p-8">
         <a href="#" className="mb-8 flex w-fit items-center gap-2 text-sm font-semibold tracking-wide">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-violet-400 font-black text-[#11121a]">D</span>
-          DEBATE<span className="-ml-2 text-violet-300">AI</span>
+          DEBATE<span className="-ml-2 text-violet-300">GEEK</span>
         </a>
 
         <div className="mb-7">
