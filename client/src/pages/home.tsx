@@ -32,7 +32,7 @@ export default function Home() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>){
     e.preventDefault();
-    if(!msg.trim() || isWaitingForResponse || !user || !token || !socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+    if(!msg.trim() || isWaitingForResponse || !user || !token || !socketRef.current || socketRef.current.readyState !== WebSocket.OPEN || currentDebate?.is_over) return;
 
     const data = JSON.stringify({type: "MESSAGE", data: msg, userId: user.id, debateId: currentDebate?.id, action: currentDebate ? 'CONTINUE_DEBATE' : 'NEW_DEBATE'});
 
@@ -68,6 +68,9 @@ export default function Home() {
           if(msgDetail.data.newDebate){ // if new debate created
             setDebates(prev => [msgDetail.data.newDebate, ...prev]);
             setCurrentDebate(msgDetail.data.newDebate); // set new created debate to current debate
+          }
+          if(msgDetail.data.isDebateOver){
+            setCurrentDebate(prev => prev ? {...prev, is_over: true} :  null);
           }
           setConversation((prev) => [...prev, msgDetail.data.newMessage]);
           setIsWaitingForResponse(false);
@@ -210,9 +213,9 @@ export default function Home() {
               onChange={(e) => setMsg(e.target.value)}
             />
             <div className="flex items-center justify-end px-2 pb-1 pt-2">
-              <Button type="submit" disabled={isWaitingForResponse} className="h-9 gap-2 bg-violet-400 px-4 font-semibold text-[#11121a] hover:bg-violet-300 disabled:cursor-not-allowed disabled:opacity-60">
+              <Button type="submit" disabled={isWaitingForResponse || currentDebate?.is_over} className="h-9 gap-2 bg-violet-400 px-4 font-semibold text-[#11121a] hover:bg-violet-300 disabled:cursor-not-allowed disabled:opacity-60">
                 {isWaitingForResponse && <LoaderCircle size={15} className="animate-spin" aria-hidden="true" />}
-                {isWaitingForResponse ? "Waiting..." : "Send message"}
+                {isWaitingForResponse ? "Waiting..." : currentDebate?.is_over ? "Debate over" : "Send message"}
               </Button>
             </div>
           </div>

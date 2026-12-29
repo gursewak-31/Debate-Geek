@@ -73,3 +73,11 @@ export async function getConversation(userId: string, debateId: string){
 
     return conversation;
 }
+
+export async function setDebateOver(userId: string, debateId: string){
+    await dbActions.setDebateOver(userId, debateId);
+}
+
+export async function addUserMessageWithinLimit(message: string, userId: string, debateId: string, maxTurns: number){
+    return dbActions.addUserMessageWithinLimit(message, userId, debateId, maxTurns);
+}

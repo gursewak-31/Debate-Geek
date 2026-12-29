@@ -50,3 +50,56 @@ export async function getConversation(userId: string, debateId: string){
 
     return result.rows;
 }
+
+export async function addUserMessageWithinLimit(message: string, userId: string, debateId: string, maxTurns: number): Promise<{ message: Message; debateLength: number } | null> {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        // Lock the debate row so simultaneous messages reserve turns one at a time.
+        const debateResult = await client.query<{ is_over: boolean }>(
+            "SELECT is_over FROM debates WHERE id = $1 AND user_id = $2 FOR UPDATE",
+            [debateId, userId]
+        );
+        const debate = debateResult.rows[0];
+
+        // check if debate exist or not over yet
+        if (!debate || debate.is_over) {
+            await client.query("ROLLBACK");
+            return null;
+        }
+
+        // Pending turns reserve a slot while Gemini is responding; failed turns release it.
+        const countResult = await client.query<{ count: number }>(
+            "SELECT COUNT(*)::int AS count FROM messages WHERE user_id = $1 AND debate_id = $2 AND sender = 'user' AND status IN ('pending', 'success')",
+            [userId, debateId]
+        );
+        const debateLength = countResult.rows[0]?.count ?? 0;
+
+        if (debateLength >= maxTurns) {
+            await client.query("ROLLBACK");
+            return null;
+        }
+
+        const messageResult = await client.query<Message>(
+            "INSERT INTO messages (user_id, debate_id, message, sender, status) VALUES ($1, $2, $3, 'user', 'pending') RETURNING id, user_id, debate_id, message, sender, created_at, status",
+            [userId, debateId, message]
+        );
+
+        await client.query("COMMIT");
+        return { message: messageResult.rows[0]!, debateLength: debateLength + 1 };
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+}
+
+export async function setDebateOver(userId: string, debateId: string){
+    await pool.query(
+        "UPDATE debates SET is_over = true WHERE user_id = $1 AND id = $2",
+        [userId, debateId]
+    );
+}
