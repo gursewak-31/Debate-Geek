@@ -19,6 +19,7 @@ export default function Home() {
   const [currentDebate, setCurrentDebate] = useState<Debate | null>(null); // store current debate
   const [conversation, setConversation] = useState<StoredMessage[]>([]); // store chat history
   const [isWaitingForResponse, setIsWaitingForResponse] = useState(false); // track if waiting for a response from the server
+  const [isSocketConnected, setIsSocketConnected] = useState(false); // track if connection reconnecting after close
   const [response, setResponse] = useState<{ success: boolean; message: string } | null>(null);
   const redirect = useNavigate();
   const chatRef = useRef<HTMLDivElement | null>(null);
@@ -32,7 +33,7 @@ export default function Home() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>){
     e.preventDefault();
-    if(!msg.trim() || isWaitingForResponse || !user || !token || !socketRef.current || socketRef.current.readyState !== WebSocket.OPEN || currentDebate?.is_over) return;
+    if(!msg.trim() || isWaitingForResponse || !user || !token || !socketRef.current || socketRef.current.readyState !== WebSocket.OPEN || currentDebate?.is_over || isSocketConnected) return;
 
     const data = JSON.stringify({type: "MESSAGE", data: msg, userId: user.id, debateId: currentDebate?.id, action: currentDebate ? 'CONTINUE_DEBATE' : 'NEW_DEBATE'});
 
@@ -44,6 +45,7 @@ export default function Home() {
   useEffect(() => {
     let isActive = true; // flag to track if the component is still mounted
     let isRefreshing = false; // flag to track if a token refresh is in progress
+    let reconnectTimer: number | undefined = undefined;
 
     function initSocket(accessToken: string | null){
       if (!isActive || !accessToken) return;
@@ -88,11 +90,14 @@ export default function Home() {
         }else if(msgType === "AUTH_ERROR"){
           setResponse({ success: false, message: "Something went wrong !" });
           setIsWaitingForResponse(false);
+        }else if(msgType === "AUTH_SUCCESS"){
+          setIsSocketConnected(true);
         }
       }
 
       newSocket.onclose = async (event) => {
         if (socketRef.current === newSocket) socketRef.current = null;
+        setIsSocketConnected(false);
 
         if(isActive && event.code === 4001 && !isRefreshing){
           isRefreshing = true;
@@ -114,6 +119,11 @@ export default function Home() {
           setUser(null);
           setToken(null);
           redirect("/login", { replace: true });
+        }else if(isActive) {
+          // reconnect socket after 5 second of unexpected close
+          reconnectTimer = setTimeout(() => {
+            initSocket(token);
+          }, 5000);
         }
       };
 
@@ -139,6 +149,8 @@ export default function Home() {
       if (currentSocket && (currentSocket.readyState === WebSocket.CONNECTING || currentSocket.readyState === WebSocket.OPEN)) {
         currentSocket.close(1000, "Page unmounted");
       }
+      // clear reconnection timer
+      if(reconnectTimer !== undefined) clearTimeout(reconnectTimer);
     };
   }, []);
 
@@ -213,9 +225,9 @@ export default function Home() {
               onChange={(e) => setMsg(e.target.value)}
             />
             <div className="flex items-center justify-end px-2 pb-1 pt-2">
-              <Button type="submit" disabled={isWaitingForResponse || currentDebate?.is_over} className="h-9 gap-2 bg-violet-400 px-4 font-semibold text-[#11121a] hover:bg-violet-300 disabled:cursor-not-allowed disabled:opacity-60">
+              <Button type="submit" disabled={isWaitingForResponse || currentDebate?.is_over || !isSocketConnected} className="h-9 gap-2 bg-violet-400 px-4 font-semibold text-[#11121a] hover:bg-violet-300 disabled:cursor-not-allowed disabled:opacity-60">
                 {isWaitingForResponse && <LoaderCircle size={15} className="animate-spin" aria-hidden="true" />}
-                {isWaitingForResponse ? "Waiting..." : currentDebate?.is_over ? "Debate over" : "Send message"}
+                {isWaitingForResponse ? "Waiting..." : currentDebate?.is_over ? "Debate over" : !isSocketConnected ? "connecting..." : "Send message"}
               </Button>
             </div>
           </div>
