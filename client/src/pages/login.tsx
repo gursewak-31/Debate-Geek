@@ -110,9 +110,6 @@ export default function Login() {
           </Button>
         </form>
 
-        {/* <div className="mt-3 text-right">
-          <a href="#" className="text-sm text-violet-300 hover:text-violet-200">Forgot password?</a>
-        </div> */}
         <p className="mt-6 text-center text-sm text-slate-400">Don&apos;t have an account? <Link to={'/signup'} className="font-medium text-violet-300 hover:text-violet-200">Sign up</Link></p>
       </section>
     </main>

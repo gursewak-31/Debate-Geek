@@ -19,3 +19,14 @@ export interface StoredMessage{
 export type MessageSender = 'user' | 'modal';
 
 export type MessageStatus = 'pending' | 'success' | 'failed';
+
+export interface ApiResponse{
+    success: boolean;
+    msg: string;
+    data?: any;
+}
+
+export interface MessageResponse{
+    type: 'MESSAGE_ADDED' | 'MESSAGE_RESPONSE' | 'MESSAGE_ERROR' | 'RESPONSE_ERROR' | 'AUTH_SUCCESS' | 'AUTH_ERROR';
+    data: any;
+}
